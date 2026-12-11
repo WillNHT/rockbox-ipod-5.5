@@ -47,6 +47,19 @@
 /* define this to enable JPEG decoding */
 #define HAVE_JPEG
 
+/* S5L8720 hardware H.264 and MPEG-4 Part 2 decoders. */
+#ifndef SIMULATOR
+#define HAVE_HW_VIDEO_DECODER (VIDEO_H264 | VIDEO_MPEG4)
+#ifndef BOOTLOADER
+/* CLCD hardware video presentation */
+#define HAVE_HW_VIDEO_DISPLAY
+#endif
+#endif
+/* 2-D scaler and colour converter at 0x39000000 */
+#if !defined(SIMULATOR) && !defined(BOOTLOADER)
+#define HAVE_HW_SCALER2D
+#endif
+
 /* define this if you can invert the colours on your LCD */
 //#define HAVE_LCD_INVERT
 
@@ -79,18 +92,25 @@
 /* define this if you have a flash memory storage */
 #define HAVE_FLASH_STORAGE
 
-#define CONFIG_STORAGE STORAGE_NAND
+#define CONFIG_STORAGE STORAGE(0, NAND)
 
-// TODO
-//#define CONFIG_NAND NAND_SAMSUNG
-#define CONFIG_NAND 0
+#define CONFIG_NAND NAND_S5L8720
+
+/* Write to Apple's FTL. A failed block is not remapped yet: the disk
+ * becomes read-only until reboot. The bootloader arms its own writes
+ * only after PLAY is held. */
+#define N4G_FTL_WRITE
+#ifdef BOOTLOADER
+#define N4G_BL_FTL_WRITE
+#endif
 
 /* define this if at least one storage driver
    needs to do cleanup on shutdown */
 #define HAVE_STORAGE_FLUSH
 
-/* The NAND flash has 2048-byte sectors, and is our only storage */
-#define SECTOR_SIZE 2048
+/* NAND pages, Whimory sectors and the FAT32 volume Apple formats are
+ * all 4 KiB. */
+#define SECTOR_SIZE 4096
 
 /* LCD dimensions */
 #define LCD_WIDTH  240
@@ -178,6 +198,7 @@
 #define HAVE_USB_POWER
 
 #define HAVE_USB_CHARGING_ENABLE
+#define TARGET_USB_CHARGING_DEFAULT USB_CHARGING_FORCE
 
 /* define this if the hardware can be powered off while charging */
 #define HAVE_POWEROFF_WHILE_CHARGING

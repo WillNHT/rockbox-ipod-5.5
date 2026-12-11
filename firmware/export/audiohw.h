@@ -209,6 +209,8 @@ struct sound_settings_info
 #include "imx233-codec.h"
 #elif defined(HAVE_DUMMY_CODEC)
 #include "dummy_codec.h"
+#elif defined(HAVE_RBVP_CODEC)
+#include "rbvp_codec.h"
 #elif defined(HAVE_DF1704_CODEC)
 #include "df1704.h"
 #elif defined(HAVE_PCM1792_CODEC)
@@ -228,6 +230,8 @@ struct sound_settings_info
 #include "es9218.h"
 #elif defined(HAVE_CS43131)
 #include "cs43131.h"
+#elif defined(HAVE_ATJ213X_CODEC)
+#include "atj213x-codec.h"
 #elif (CONFIG_PLATFORM & PLATFORM_ANDROID)
 #include "android_codec.h"
 #elif ((CONFIG_PLATFORM & PLATFORM_SDL) | defined(RG_NANO))

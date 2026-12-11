@@ -8,19 +8,6 @@
 #define BOOTFILE_EXT "erosq"
 #define BOOTFILE     "rockbox." BOOTFILE_EXT
 
-/* Define EROSQN_VER as an "extradefine" in the configure script -
- * v1, v2 players: "1"
- * v3 players: "3"
- * Only bootloader will be affected.
- *
- * This allows us to fix the LCD init issues with v3 players.
- */
-#ifdef BOOTLOADER
-#ifndef EROSQN_VER
-#error "Must define EROSQN_VER"
-#endif
-#endif
-
 /* CPU defines */
 #define CONFIG_CPU      X1000
 #define X1000_EXCLK_FREQ   24000000
@@ -87,7 +74,7 @@
 #define HAVE_LINEOUT_DETECTION
 
 /* Storage defines */
-#define CONFIG_STORAGE  STORAGE_SD
+#define CONFIG_STORAGE  STORAGE(0, SD)
 #define HAVE_HOTSWAP
 #define HAVE_HOTSWAP_STORAGE_AS_MAIN
 #define HAVE_MULTIVOLUME
