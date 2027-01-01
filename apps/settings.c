@@ -93,7 +93,7 @@ static long lasttime = 0;
 
 /* flush system_status more often for spinning harddisks as we may not be able
  * to spin up at shutdown in order to save so keep the gap minimal */
-#if (CONFIG_STORAGE & STORAGE_ATA)
+#if CONFIG_STORAGE_HAS(ATA)
 #define SYSTEM_STATUS_UPDATE_TICKS (HZ * 60 * 5) /* flush every 5 minutes */
 #else
 #define SYSTEM_STATUS_UPDATE_TICKS (HZ * 60 * 15) /* flush every 15 minutes */
@@ -391,6 +391,11 @@ bool string_to_cfg(const char *name, char* value, bool *theme_changed)
         /* An unparsed value leaves the setting alone, and temp unset. */
         if (!cfg_string_to_int(setting, &temp, value))
             return false;
+
+        if (((setting->flags & F_CB_ONLY_IF_CHANGED) == F_CB_ONLY_IF_CHANGED) &&
+            !!temp == *(bool*)setting->setting)
+            break;
+
         *(bool*)setting->setting = !!temp;
         logf("Val: %s\r\n", value);
         if (setting->bool_setting->option_callback)

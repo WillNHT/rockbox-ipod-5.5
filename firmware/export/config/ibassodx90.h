@@ -124,13 +124,13 @@
 /* define this if the hardware can be powered off while charging */
 #define HAVE_POWEROFF_WHILE_CHARGING
 
-#define CONFIG_LCD LCD_COWOND2
+#define CONFIG_LCD LCD_SDL
 
 /* Define this if a programmable hotkey is mapped */
 #define HAVE_HOTKEY
 
 /* Supports internal and microSD storage */
-#define CONFIG_STORAGE (STORAGE_HOSTFS|STORAGE_SD)
+#define CONFIG_STORAGE (STORAGE(0, HOSTFS) | STORAGE(1, SD))
 #define HOSTFS_VOL_DEC "Internal"
 #define HAVE_STORAGE_FLUSH
 #define HAVE_MULTIDRIVE  /* But _not_ CONFIG_STORAGE_MULTI */

@@ -151,6 +151,7 @@ static void power_init_axp192(void)
 
 static void gpio_init_hw1_to_hw3(void)
 {
+    gpio_set_function(GPIO_BLUELIGHT_HW1, GPIOF_OUTPUT(1));
     gpio_set_function(GPIO_LCD_PWR_HW1, GPIOF_OUTPUT(0));
 }
 
@@ -259,7 +260,16 @@ int _battery_level(void)
     switch (eros_qn_pmu_type)
     {
     case EROS_QN_PMU_AXP2101:
-        return axp2101_egauge_read();
+    {
+        /* Rockbox never enables the AXP2101 fuel gauge, so on some hw4
+         * units it reads 0% regardless of charge. Treat 0 or
+         * out-of-range readings as unavailable; powermgmt then derives
+         * the level from the battery voltage via percent_to_volt_*. */
+        int level = axp2101_egauge_read();
+        if (level <= 0 || level > 100)
+            return -1;
+        return level;
+    }
     default:
         return -1;
     }

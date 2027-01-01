@@ -125,7 +125,8 @@ const struct button_mapping pf_context_buttons[] =
     {PF_SELECT,       BUTTON_CENTER,              BUTTON_NONE},
     {PF_BACK,         BUTTON_BOTTOMRIGHT,         BUTTON_NONE},
 #endif
-#if CONFIG_KEYPAD == PHILIPS_HDD1630_PAD || \
+#if CONFIG_KEYPAD == CREATIVEZV_PAD || CONFIG_KEYPAD == CREATIVEZVM_PAD || \
+    CONFIG_KEYPAD == PHILIPS_HDD1630_PAD || \
     CONFIG_KEYPAD == GIGABEAT_PAD || CONFIG_KEYPAD == GIGABEAT_S_PAD || \
     CONFIG_KEYPAD == MROBE100_PAD || CONFIG_KEYPAD == MROBE500_PAD || \
     CONFIG_KEYPAD == PHILIPS_SA9200_PAD || CONFIG_KEYPAD == SANSA_CLIP_PAD || \
@@ -182,6 +183,14 @@ const struct button_mapping pf_context_buttons[] =
     {PF_QUIT,         BUTTON_POWER|BUTTON_REPEAT, BUTTON_POWER},
     {PF_CONTEXT,      BUTTON_MENU|BUTTON_REL,     BUTTON_MENU},
     {PF_TRACKLIST,    BUTTON_MENU|BUTTON_REPEAT,  BUTTON_MENU},
+#elif CONFIG_KEYPAD == CREATIVE_ZEN_PAD
+    {PF_QUIT,         BUTTON_POWER,               BUTTON_NONE},
+    {PF_CONTEXT,      BUTTON_SELECT|BUTTON_REPEAT,  BUTTON_SELECT},
+    {PF_MENU,         BUTTON_MENU,                BUTTON_NONE},
+    {PF_JMP_PREV,     BUTTON_BACK|BUTTON_REL,     BUTTON_BACK},
+    {PF_JMP_PREV,     BUTTON_BACK|BUTTON_REPEAT,  BUTTON_NONE},
+    {PF_JMP,          BUTTON_SHORTCUT,            BUTTON_NONE},
+    {PF_JMP,          BUTTON_SHORTCUT|BUTTON_REPEAT, BUTTON_NONE},
 #endif
 #if CONFIG_KEYPAD == IAUDIO_M3_PAD
     LAST_ITEM_IN_LIST__NEXTLIST(CONTEXT_STD|CONTEXT_REMOTE)
@@ -611,6 +620,9 @@ enum pf_states {
 
 static int pf_state;
 
+/* progress update tick */
+static long next_progress_tick;
+
 #if PF_PLAYBACK_CAPABLE
 static bool insert_whole_album;
 static bool old_shuffle = false;
@@ -644,7 +656,7 @@ static bool check_database(void)
 
     struct tagcache_stat *stat = rb->tagcache_get_stat();
 
-    while ( !(stat->initialized && stat->ready) )
+    while (stat->ready_state < TC_READYSTATE_READY)
     {
         if (--spin > 0)
         {
@@ -2229,6 +2241,14 @@ static void draw_splashscreen(unsigned char * buf_tmp, size_t buf_tmp_size)
  */
 static void draw_progressbar(int step, int count, char *msg)
 {
+    /* do not yield or update the progress bar if we did so too recently */
+    long now = *rb->current_tick;
+    if(!msg && !TIME_AFTER(now, next_progress_tick))
+        return;
+
+    /* limit to 20fps */
+    next_progress_tick = now + HZ/20;
+
     static int txt_w, txt_h;
     const int bar_height = 22;
     const int w = LCD_WIDTH - 20;

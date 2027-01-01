@@ -5,7 +5,7 @@
  *   Jukebox    |    |   (  <_> )  \___|    < | \_\ (  <_> > <  <
  *   Firmware   |____|_  /\____/ \___  >__|_ \|___  /\____/__/\_ \
  *                     \/            \/     \/    \/            \/
- * $Id:
+ *
  *
  * Copyright (C) 2015 by Cástor Muñoz
  *
@@ -283,10 +283,14 @@ void set_clocking_level(int level)
 
 void clockgate_enable(int gate, bool enable)
 {
+    /* The Hold-switch tick can change the wheel gate while a thread
+     * changes an I2C gate in the same register. */
+    int oldlevel = disable_irq_save();
     int i = gate >> 5;
     uint32_t bit = 1 << (gate & 0x1f);
     if (enable) PWRCON(i) &= ~bit;
     else PWRCON(i) |= bit;
+    restore_irq(oldlevel);
 }
 
 int soc_get_sec_epoch(void)

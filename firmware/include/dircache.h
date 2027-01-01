@@ -71,7 +71,7 @@ typedef uint32_t dc_serial_t;
 #define IF_DIRCACHE(...) __VA_ARGS__
 #define IFN_DIRCACHE(...)
 
-#if CONFIG_PLATFORM & PLATFORM_NATIVE
+#if (CONFIG_PLATFORM & PLATFORM_NATIVE) || defined(HOSTED_USES_STORAGEAPI)
 /* native dircache is lower-level than on a hosted target */
 #define DIRCACHE_NATIVE
 #endif
@@ -122,6 +122,10 @@ struct fat_direntry;
 int dircache_readdir_internal(struct filestr_base *stream,
                               struct file_base_info *infop,
                               struct fat_direntry *fatent);
+int dircache_find_internal(struct filestr_base *stream,
+                           struct file_base_info *infop,
+                           struct fat_direntry *fatent,
+                           const char *name, size_t namelen, bool decode);
 void dircache_rewinddir_internal(struct file_base_info *info);
 #endif /* DIRCACHE_NATIVE */
 

@@ -25,7 +25,11 @@
 
 /* symbolic names for multiple choice configurations: */
 
-/* CONFIG_STORAGE (note these are combineable bit-flags) */
+/* CONFIG_STORAGE: the storage drivers of a target, in probe order. Each
+ * slot holds a type code, 0 ends the list; drives are numbered in slot
+ * order, e.g. for internal flash as drive 0 and the card after it:
+ *   #define CONFIG_STORAGE (STORAGE(0, NAND) | STORAGE(1, SD))
+ * Test it with CONFIG_STORAGE_HAS(SD) etc., never directly. */
 #define STORAGE_ATA_NUM     0
 #define STORAGE_MMC_NUM     1
 #define STORAGE_SD_NUM      2
@@ -33,16 +37,56 @@
 #define STORAGE_RAMDISK_NUM 4
 #define STORAGE_USB_NUM     5
 #define STORAGE_HOSTFS_NUM  6
-#define STORAGE_NUM_TYPES   7
+#define STORAGE_MS_NUM      7
+#define STORAGE_NUM_TYPES   8
 
-#define STORAGE_ATA         (1 << STORAGE_ATA_NUM)
-#define STORAGE_MMC         (1 << STORAGE_MMC_NUM)
-#define STORAGE_SD          (1 << STORAGE_SD_NUM)
-#define STORAGE_NAND        (1 << STORAGE_NAND_NUM)
-#define STORAGE_RAMDISK     (1 << STORAGE_RAMDISK_NUM)
-#define STORAGE_USB         (1 << STORAGE_USB_NUM)
+/* runtime driver ids, combinable into a mask (event routing,
+ * storage_drivers[]); not to be tested against CONFIG_STORAGE */
+#define STORAGE_ATA_BIT     (1 << STORAGE_ATA_NUM)
+#define STORAGE_MMC_BIT     (1 << STORAGE_MMC_NUM)
+#define STORAGE_SD_BIT      (1 << STORAGE_SD_NUM)
+#define STORAGE_NAND_BIT    (1 << STORAGE_NAND_NUM)
+#define STORAGE_RAMDISK_BIT (1 << STORAGE_RAMDISK_NUM)
+#define STORAGE_USB_BIT     (1 << STORAGE_USB_NUM)
  /* meant for APPLICATION targets (implicit for SIMULATOR) */
-#define STORAGE_HOSTFS      (1 << STORAGE_HOSTFS_NUM)
+#define STORAGE_HOSTFS_BIT  (1 << STORAGE_HOSTFS_NUM)
+#define STORAGE_MS_BIT      (1 << STORAGE_MS_NUM)
+
+#define STORAGE_SLOT_BITS   4
+#define STORAGE_MAX_SLOTS   8
+/* type code of a slot: 0 means none / end of the list. type##_NUM is
+ * pasted first: STORAGE_##type would form a poisoned name (see below) */
+#define STORAGE_CODE(type)  STORAGE_CODE_(type##_NUM)
+#define STORAGE_CODE_(num)  (STORAGE_##num + 1)
+/* storage driver TYPE (ATA, MMC, SD, ...) at probe position idx */
+#define STORAGE(idx, type)  (STORAGE_CODE(type) << (STORAGE_SLOT_BITS * (idx)))
+/* type code at probe position idx of CONFIG_STORAGE, 0 past the end */
+#define CONFIG_STORAGE_AT(idx) \
+    (((CONFIG_STORAGE) >> (STORAGE_SLOT_BITS * (idx))) & 0xf)
+/* the STORAGE_x_BIT of the driver at probe position idx, 0 past the end */
+#define CONFIG_STORAGE_BIT_AT(idx) \
+    ((1 << CONFIG_STORAGE_AT(idx)) >> 1)
+/* does the target have storage driver TYPE (ATA, MMC, SD, ...) */
+#define CONFIG_STORAGE_HAS(type) \
+    (CONFIG_STORAGE_AT(0) == STORAGE_CODE(type) || \
+     CONFIG_STORAGE_AT(1) == STORAGE_CODE(type) || \
+     CONFIG_STORAGE_AT(2) == STORAGE_CODE(type) || \
+     CONFIG_STORAGE_AT(3) == STORAGE_CODE(type) || \
+     CONFIG_STORAGE_AT(4) == STORAGE_CODE(type) || \
+     CONFIG_STORAGE_AT(5) == STORAGE_CODE(type) || \
+     CONFIG_STORAGE_AT(6) == STORAGE_CODE(type) || \
+     CONFIG_STORAGE_AT(7) == STORAGE_CODE(type))
+/* all the target's drivers as a mask of STORAGE_x_BIT (event routing) */
+#define CONFIG_STORAGE_MASK \
+    (CONFIG_STORAGE_BIT_AT(0) | CONFIG_STORAGE_BIT_AT(1) | \
+     CONFIG_STORAGE_BIT_AT(2) | CONFIG_STORAGE_BIT_AT(3) | \
+     CONFIG_STORAGE_BIT_AT(4) | CONFIG_STORAGE_BIT_AT(5) | \
+     CONFIG_STORAGE_BIT_AT(6) | CONFIG_STORAGE_BIT_AT(7))
+
+/* CONFIG_STORAGE used to be a mask of these: "CONFIG_STORAGE & STORAGE_SD"
+ * would still build but test the wrong thing, so the names are an error */
+#pragma GCC poison STORAGE_ATA STORAGE_MMC STORAGE_SD STORAGE_NAND
+#pragma GCC poison STORAGE_RAMDISK STORAGE_USB STORAGE_HOSTFS STORAGE_MS
 
 /* CONFIG_TUNER (note these are combineable bit-flags) */
 #define TEA5767    0x02 /* Philips */
@@ -53,6 +97,8 @@
 #define IPOD_REMOTE_TUNER   0x40 /* Apple */
 #define RDA5802    0x80 /* RDA Microelectronics */
 #define STFM1000   0x100 /* Sigmatel */
+#define LV24230LP  0x200 /* Sanyo */
+#define RBVP_TUNER 0x400 /* Rockbox virtual platform */
 
 /* CONFIG_CPU */
 #define MCF5249      5249
@@ -85,6 +131,8 @@
 #define STM32H743   32743
 #define N10480H     10480
 #define TACHYON     4000
+#define ATJ213X      2130
+#define RBVP_CPU    4901 /* Rockbox virtual platform */
 
 /* platforms
  * bit fields to allow PLATFORM_HOSTED to be OR'ed e.g. with a
@@ -110,9 +158,11 @@
 #define MROBE100_PAD       17
 #define MROBE500_PAD       18
 #define GIGABEAT_S_PAD     19
-#define COWON_D2_PAD        22
+#define COWON_D2_PAD       22
 #define IAUDIO_M3_PAD      23
+#define CREATIVEZVM_PAD    24
 #define SANSA_M200_PAD     25
+#define CREATIVEZV_PAD     26
 #define PHILIPS_SA9200_PAD 27
 #define PHILIPS_HDD1630_PAD 29
 #define ONDAVX747_PAD      31
@@ -161,6 +211,7 @@
 #define HIBY_R3PROII_PAD   79
 #define HIDIZS_AP80MAX_PAD 80
 #define PSP_PAD            81
+#define IRIVER_E150_PAD    82
 
 /* CONFIG_REMOTE_KEYPAD */
 #define H100_REMOTE   1
@@ -216,7 +267,9 @@
 #define CURRENT_MEASURE     8 /* Target can report battery charge and/or
                                * discharge current */
 /* CONFIG_LCD */
+
 #define LCD_SSD1815   1 /* as used by Sansa M200 and others */
+#define LCD_SDL       2 /* anything using SDL */
 #define LCD_S1D15E06  3 /* as used by iRiver H100 series */
 #define LCD_H300      4 /* as used by iRiver H300 series, exact model name is
                            unknown at the time of this writing */
@@ -227,12 +280,16 @@
 #define LCD_IPODVIDEO 8 /* as used by iPod Video */
 #define LCD_IPOD2BPP  9 /* as used by all fullsize greyscale iPods */
 #define LCD_IPODMINI 10 /* as used by iPod Mini g1/g2 */
+#define LCD_DEVKIT   11 /* as used by PSP, 3DS  */
 #define LCD_GIGABEAT 12
 #define LCD_H10_20GB 13 /* as used by iriver H10 20Gb */
 #define LCD_H10_5GB  14 /* as used by iriver H10 5Gb */
+#define LCD_ANDROID  15 /* Android framebuffer relay */
+#define LCD_LINUXFB  16 /* anything using a linux fbdev */
 #define LCD_C200     17 /* as used by Sandisk Sansa c200 */
 #define LCD_MROBE500 18 /* as used by Olympus M:Robe 500i */
 #define LCD_MROBE100 19 /* as used by Olympus M:Robe 100 */
+#define LCD_CREATIVEZVM 22 /* as used by Creative Zen Vision:M */
 #define LCD_TL0350A  23 /* as used by the iAudio M3 remote, treated as main LCD */
 #define LCD_COWOND2  24 /* as used by Cowon D2 - LTV250QV, TCC7801 driver */
 #define LCD_SA9200   25 /* as used by the Philips SA9200 */
@@ -268,7 +325,6 @@
 #define LCD_CREATIVEZENXFISTYLE 61 /* as used by Creative Zen X-Fi Style */
 #define LCD_SAMSUNGYPR1   62 /* as used by Samsung YP-R1 */
 #define LCD_NWZ_LINUX   63 /* as used in the Linux-based NWZ series */
-#define LCD_INGENIC_LINUX 64
 #define LCD_XDUOOX3       65 /* as used by the xDuoo X3 */
 #define LCD_IHIFI770      66 /* as used by IHIFI 770 */
 #define LCD_IHIFI770C     67 /* as used by IHIFI 770C */
@@ -279,6 +335,8 @@
 #define LCD_ECHO_R1       72 /* ILI9342, as used by the Echo R1 */
 #define LCD_AGPTEK_ROCKER 73 /* ST7735S, as used by the Agptek Rocker (native) */
 #define LCD_HIBY_R1       74 /* as used by the HiBy R1 (native) */
+#define LCD_HX8347D       75 /* as used in the iriver E150 */
+#define LCD_RBVP          76 /* Rockbox virtual platform */
 
 /* LCD_PIXELFORMAT */
 #define HORIZONTAL_PACKING 1
@@ -317,6 +375,7 @@ Lyre prototype 1 */
 #define I2C_IMX233  17
 #define I2C_RK27XX  18
 #define I2C_X1000   19
+#define I2C_ATJ213X 20
 
 /* CONFIG_LED */
 #define LED_REAL     1 /* SW controlled LED (Archos recorders, player) */
@@ -329,6 +388,8 @@ Lyre prototype 1 */
 #define NAND_CC      4 /* ChinaChip */
 #define NAND_RK27XX  5
 #define NAND_IMX233  6
+#define NAND_S5L8720 7 /* Apple S5L8720 FMI controller (iPod nano 4G) */
+#define NAND_ATJ213X 8
 
 /* CONFIG_RK27XX_FTL: the on-flash format of an rk27xx target's NAND. A
  * target that does not define it builds only the FTL scheme finder. */
@@ -363,6 +424,8 @@ Lyre prototype 1 */
 #define RTC_NANO4G   26 /* Dialog Semiconductor D1759 ??? */
 #define RTC_STM32H743 27
 #define RTC_X1600    28 /* Ingenic X1600 */
+#define RTC_ATJ213X  29
+#define RTC_RBVP     30 /* Rockbox virtual platform */
 
 /* USB On-the-go */
 #define USBOTG_M66591   6591 /* M:Robe 500 */
@@ -373,10 +436,11 @@ Lyre prototype 1 */
 #define USBOTG_JZ4740   4740 /* Ingenic Jz4740/Jz4732 */
 #define USBOTG_JZ4760   4760 /* Ingenic Jz4760/Jz4760B */
 #define USBOTG_AS3525   3525 /* AMS AS3525 */
-#define USBOTG_S3C6400X 6400 /* Samsung S3C6400X, also used in the S5L8701/S5L8702/S5L8720 */
 #define USBOTG_DESIGNWARE 6401 /* Synopsys DesignWare OTG, used in S5L8701/S5L8702/S5L8720/AS3252v2 */
 #define USBOTG_RK27XX   2700 /* Rockchip rk27xx */
 #define USBOTG_TNETV105 105  /* TI TNETV105 */
+#define USBOTG_ATJ213X  2130 /* CUSB2.0 core in ATJ213X */
+#define USBOTG_RBVP     4902 /* Rockbox virtual platform */
 
 /* Multiple cores */
 #define CPU 0
@@ -389,6 +453,11 @@ Lyre prototype 1 */
 /* CONFIG_BINFMT */
 #define BINFMT_ROCK                 0 /* Rockbox ".rock" format */
 #define BINFMT_DLOPEN               1 /* dlopen-based */
+
+/* HAVE_HW_VIDEO_DECODER: the codecs of a target's hardware video decoders
+ * (combineable bit-flags; a new codec takes the next bit) */
+#define VIDEO_H264  (1 << 0)
+#define VIDEO_MPEG4 (1 << 1)
 
 /* now go and pick yours */
 #if defined(IRIVER_H100)
@@ -445,6 +514,12 @@ Lyre prototype 1 */
 #include "config/mrobe500.h"
 #elif defined(COWON_D2)
 #include "config/cowond2.h"
+#elif defined(CREATIVE_ZVM)
+#include "config/zenvisionm30gb.h"
+#elif defined(CREATIVE_ZVM60GB)
+#include "config/zenvisionm60gb.h"
+#elif defined(CREATIVE_ZV)
+#include "config/zenvision.h"
 #elif defined(CREATIVE_ZENXFI2)
 #include "config/creativezenxfi2.h"
 #elif defined(CREATIVE_ZENXFI3)
@@ -575,6 +650,12 @@ Lyre prototype 1 */
 #include "config/xduoox20.h"
 #elif defined(FIIO_M3K)
 #include "config/fiiom3k.h"
+#elif defined(RBVP_MIPS)
+#include "config/rbvpmips.h"
+#elif defined(RBVP_ARM)
+#include "config/rbvparm.h"
+#elif defined(RBVP_COLDFIRE)
+#include "config/rbvpcf.h"
 #elif defined(EROS_Q)
 #include "config/aigoerosq.h"
 #elif defined(SHANLING_Q1)
@@ -597,6 +678,8 @@ Lyre prototype 1 */
 #include "config/hibyr1.h"
 #elif defined(HIDIZS_AP80MAX)
 #include "config/hidizsap80max.h"
+#elif defined(IRIVER_E150)
+#include "config/irivere150.h"
 #elif defined(SONY_PSP)
 #include "config/sonypsp.h"
 #elif defined(HIBY_R1_NATIVE)
@@ -679,7 +762,8 @@ Lyre prototype 1 */
 #ifndef __PCTOOL__
 
 /* define for all cpus from coldfire family */
-#if (ARCH == ARCH_M68K) && ((CONFIG_CPU == MCF5249) || (CONFIG_CPU == MCF5250))
+#if (ARCH == ARCH_M68K) && ((CONFIG_CPU == MCF5249) || (CONFIG_CPU == MCF5250) \
+                             || (CONFIG_CPU == RBVP_CPU))
 #define CPU_COLDFIRE
 #endif
 
@@ -799,16 +883,6 @@ Lyre prototype 1 */
 #endif /* CONFIG_RDS */
 #endif /* HAVE_RDS_CAP */
 
-#if (CONFIG_PLATFORM & PLATFORM_NATIVE)
-#if CONFIG_RTC == RTC_AS3514
-#if CONFIG_CPU == AS3525 || CONFIG_CPU == AS3525v2
-#define HAVE_RTC_IRQ
-#endif
-#elif CONFIG_RTC == RTC_MC13783
-#define HAVE_RTC_IRQ
-#endif
-#endif /* (CONFIG_PLATFORM & PLATFORM_NATIVE) */
-
 #ifndef CONFIG_ORIENTATION
 #if LCD_HEIGHT > LCD_WIDTH
 #define CONFIG_ORIENTATION SCREEN_PORTRAIT
@@ -912,7 +986,7 @@ Lyre prototype 1 */
  * pages in RAM (ftl-scheme-a.c) until a later write completes them;
  * storage_flush() commits them at shutdown, ROLO and wherever else it is
  * called. */
-#if (CONFIG_STORAGE & STORAGE_NAND) && defined(CONFIG_NAND) \
+#if CONFIG_STORAGE_HAS(NAND) && defined(CONFIG_NAND) \
     && (CONFIG_NAND == NAND_RK27XX) \
     && (CONFIG_RK27XX_FTL == RK27XX_FTL_SCHEME_A) \
     && !defined(HAVE_STORAGE_FLUSH)
@@ -921,11 +995,15 @@ Lyre prototype 1 */
 
 /* ATA drives may cache writes, so flush them before power may be cut: on
  * USB eject, at shutdown and on ROLO. */
-#if (CONFIG_STORAGE & STORAGE_ATA) && !defined(HAVE_STORAGE_FLUSH)
+#if CONFIG_STORAGE_HAS(ATA) && !defined(HAVE_STORAGE_FLUSH)
 #define HAVE_STORAGE_FLUSH
 #endif
 
-#if (CONFIG_STORAGE & (CONFIG_STORAGE - 1)) != 0
+#if !defined(__PCTOOL__) && CONFIG_STORAGE_AT(0) == 0
+#error CONFIG_STORAGE needs at least one STORAGE(0, type)
+#endif
+
+#if CONFIG_STORAGE_AT(1) != 0
 /* Multiple storage drivers */
 #define CONFIG_STORAGE_MULTI
 #endif
@@ -946,9 +1024,9 @@ Lyre prototype 1 */
 #if defined(HAVE_MULTIDRIVE)
 /* Multidrive strongly implies multivolume */
 #define HAVE_MULTIVOLUME
-#elif (CONFIG_STORAGE & STORAGE_SD)
+#elif CONFIG_STORAGE_HAS(SD)
 /* SD routinely have multiple partitions */
-#elif (CONFIG_STORAGE & STORAGE_ATA) && defined(HAVE_LBA48)
+#elif CONFIG_STORAGE_HAS(ATA) && defined(HAVE_LBA48)
 /* ATA routinely haves multiple partitions, but don't bother if we can't do LBA48 */
 #define HAVE_MULTIVOLUME
 #endif
@@ -999,8 +1077,8 @@ Lyre prototype 1 */
 
 /* Enable the directory cache and tagcache in RAM if we have
  * plenty of RAM. Both features can be enabled independently. */
-#if (MEMORYSIZE >= 8) && !defined(BOOTLOADER) && (defined(CHECKWPS) || !defined(__PCTOOL__)) \
-    && !defined(APPLICATION)
+#if (MEMORYSIZE >= 8) && !defined(BOOTLOADER) && !defined(__PCTOOL__) \
+    && (!defined(APPLICATION) || defined(HOSTED_USES_STORAGEAPI))
 #ifndef SIMULATOR
 #define HAVE_DIRCACHE
 #endif
@@ -1013,6 +1091,13 @@ Lyre prototype 1 */
 #define HAVE_PICTUREFLOW_INTEGRATION
 #endif
 
+/* We want readahead caching on by default, but targets can disable
+   it by setting DISABLE_DC_READHEAD
+*/
+#if (CONFIG_PLATFORM & PLATFORM_NATIVE) && !defined(BOOTLOADER) && !defined(DISABLE_DC_READHEAD)
+#define HAVE_DC_READAHEAD
+#endif
+
 #ifdef BOOTLOADER
 
 #ifdef HAVE_BOOTLOADER_USB_MODE
@@ -1021,6 +1106,9 @@ Lyre prototype 1 */
 
 #if (CONFIG_CPU == S5L8702) || (CONFIG_CPU == S5L8720)
 #define USB_DRIVER_CLOSE
+#elif CONFIG_CPU == ATJ213X
+/* no cable interrupt: usb_tick polls usb_detect() */
+#define USB_DETECT_BY_REQUEST
 #else
 #define USB_STATUS_BY_EVENT
 #define USB_DETECT_BY_REQUEST
@@ -1069,9 +1157,6 @@ Lyre prototype 1 */
 #elif CONFIG_USBOTG == USBOTG_AS3525
 #define USB_STATUS_BY_EVENT
 #define USB_DETECT_BY_REQUEST
-#elif CONFIG_USBOTG == USBOTG_S3C6400X /* FIXME */ && CONFIG_CPU != S5L8701
-#define USB_STATUS_BY_EVENT
-#define USB_DETECT_BY_REQUEST
 #elif CONFIG_USBOTG == USBOTG_DESIGNWARE /* FIXME */ && CONFIG_CPU != S5L8701
 #define USB_STATUS_BY_EVENT
 #define USB_DETECT_BY_REQUEST
@@ -1090,6 +1175,7 @@ Lyre prototype 1 */
     || defined(CPU_S5L87XX) || (CONFIG_CPU == S3C2440) \
     || defined(APPLICATION) || (CONFIG_CPU == PP5002) \
     || (CONFIG_CPU == RK27XX) || (CONFIG_CPU == IMX233) ||              \
+    (CONFIG_CPU == ATJ213X) ||                                          \
     (defined(HAVE_LCD_COLOR) && (LCD_STRIDEFORMAT == HORIZONTAL_STRIDE))
 #define HAVE_SEMAPHORE_OBJECTS
 #endif
@@ -1122,7 +1208,7 @@ Lyre prototype 1 */
  * Older versions of GCC emit assembly in divided syntax with no option
  * to enable unified syntax.
  */
-#if (__GNUC__ < 8) && (defined(CPU_ARM_CLASSIC)||defined(CPU_ARM_APPLICATION))
+#if (__GNUC__ < 8) && !defined(__clang__) && (defined(CPU_ARM_CLASSIC)||defined(CPU_ARM_APPLICATION))
 #define BEGIN_ARM_ASM_SYNTAX_UNIFIED ".syntax unified\n"
 #define END_ARM_ASM_SYNTAX_UNIFIED   ".syntax divided\n"
 #else
@@ -1131,7 +1217,7 @@ Lyre prototype 1 */
 #endif
 
 #if defined(CPU_ARM) && defined(__ASSEMBLER__)
-#if (__GNUC__ < 8)
+#if (__GNUC__ < 8) && !defined(__clang__)
 .syntax unified
 #endif
 /* ARMv4T doesn't switch the T bit when popping pc directly, we must use BX */
@@ -1151,7 +1237,7 @@ Lyre prototype 1 */
     ldr\cond pc, [sp], #4
 #endif
 .endm
-#if (__GNUC__ < 8)
+#if (__GNUC__ < 8) && !defined(__clang__)
 .syntax divided
 #endif
 #endif
@@ -1183,10 +1269,11 @@ Lyre prototype 1 */
 #if (CONFIG_PLATFORM & PLATFORM_NATIVE)
 
 /* Core, plugins, and codecs for straightforward targets */
-#if defined(CPU_COLDFIRE) || \
+#if (defined(CPU_COLDFIRE) && CONFIG_CPU != RBVP_CPU) || \
     defined(CPU_PP) || \
     defined(CPU_S5L87XX) || \
-    (CONFIG_CPU == TCC7801)
+    (CONFIG_CPU == TCC7801) || \
+    (CONFIG_CPU == ATJ213X) /* Actions ATJ213X */
 # define USE_IRAM
 
 /* AS3525 +2MB: core, plugins, codecs */
@@ -1227,7 +1314,9 @@ Lyre prototype 1 */
 
 #if (defined(CPU_PP) || (CONFIG_CPU == AS3525) || (CONFIG_CPU == AS3525v2) || \
     (CONFIG_CPU == IMX31L) || (CONFIG_CPU == IMX233) || \
-     (CONFIG_CPU == RK27XX) || defined(CPU_MIPS) || defined(CPU_COLDFIRE)) \
+     (CONFIG_CPU == RK27XX) || defined(CPU_MIPS) || defined(CPU_COLDFIRE) || \
+     (CONFIG_CPU == RBVP_CPU) || (CONFIG_CPU == S5L8700) || \
+     (CONFIG_CPU == S5L8701) || (CONFIG_CPU == S5L8702)) \
     && (CONFIG_PLATFORM & PLATFORM_NATIVE) && !defined(BOOTLOADER)
 /* Functions that have INIT_ATTR attached are NOT guaranteed to survive after
  * root_menu() has been called. Their code may be overwritten by other data or
@@ -1355,7 +1444,7 @@ Lyre prototype 1 */
 # define INCLUDE_TIMEOUT_API
 #endif
 
-#if (!defined(SIMULATOR) && !defined(HAVE_HOSTFS) && !(CONFIG_STORAGE & STORAGE_HOSTFS))
+#if (!defined(SIMULATOR) && !defined(HAVE_HOSTFS) && !CONFIG_STORAGE_HAS(HOSTFS))
 #define STORAGE_GET_INFO
 #endif
 
@@ -1383,7 +1472,8 @@ Lyre prototype 1 */
     (CONFIG_USBOTG == USBOTG_M66591) || \
     (CONFIG_USBOTG == USBOTG_AS3525) || \
     (CONFIG_USBOTG == USBOTG_RK27XX) || \
-    (CONFIG_USBOTG == USBOTG_TNETV105)
+    (CONFIG_USBOTG == USBOTG_TNETV105) || \
+    (CONFIG_USBOTG == USBOTG_RBVP)
 #define USB_HAS_BULK
 #define USB_HAS_INTERRUPT
 #if (CONFIG_USBOTG == USBOTG_ARC)
@@ -1391,10 +1481,17 @@ Lyre prototype 1 */
 #endif
 #elif defined(CPU_TCC780X)
 #define USB_HAS_BULK
-#elif CONFIG_USBOTG == USBOTG_S3C6400X
+#elif CONFIG_USBOTG == USBOTG_ATJ213X
+/* mass storage only: its endpoints take all 4KiB of the endpoint buffer
+ * RAM (usb-drv-atj213x.c) */
 #define USB_HAS_BULK
-//#define USB_HAS_INTERRUPT -- seems to be broken
 #endif /* CONFIG_USBOTG */
+
+/* The driver implements usb_drv_reset_endpoint() */
+#if (CONFIG_USBOTG == USBOTG_ARC) || (CONFIG_USBOTG == USBOTG_ISP1583) || \
+    (CONFIG_USBOTG == USBOTG_DESIGNWARE)
+#define USB_HAS_RESET_ENDPOINT
+#endif
 
 #if CONFIG_USBOTG == USBOTG_ARC
 #define USB_BATCH_SLOTS 16
@@ -1445,7 +1542,7 @@ Lyre prototype 1 */
 /* This attribute can be used to enable to detection of plugin file handles leaks.
  * When enabled, the plugin core will monitor open/close/creat and when the plugin exits
  * will display an error message if the plugin leaked some file handles */
-#if (CONFIG_PLATFORM & PLATFORM_NATIVE) || defined (SIMULATOR)
+#if (CONFIG_PLATFORM & PLATFORM_NATIVE) || defined (SIMULATOR) || defined(HOSTED_USES_STORAGEAPI)
 #define HAVE_PLUGIN_CHECK_OPEN_CLOSE
 #endif
 

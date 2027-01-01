@@ -3,12 +3,12 @@
 /************************ */
 
 /*              Name            Port    Pins            Function */
-DEFINE_PINGROUP(LCD_DATA,       GPIO_A, 0xffff <<  0,   GPIOF_DEVICE(1))
-DEFINE_PINGROUP(MSC0,           GPIO_A,   0x3f << 20,   GPIOF_DEVICE(1))
-DEFINE_PINGROUP(SFC,            GPIO_A,   0x3f << 26,   GPIOF_DEVICE(1))
-DEFINE_PINGROUP(I2S,            GPIO_B,   0x1f <<  0,   GPIOF_DEVICE(1))
-DEFINE_PINGROUP(I2C1,           GPIO_C,      3 << 26,   GPIOF_DEVICE(0))
-DEFINE_PINGROUP(I2C2,           GPIO_D,      3 <<  0,   GPIOF_DEVICE(1))
+DEFINE_PINGROUP(LCD_DATA,       GPIO_A, 0xff <<  0,     GPIOF_DEVICE(1))
+DEFINE_PINGROUP(MSC0,           GPIO_A, 0x3f << 20,     GPIOF_DEVICE(1))
+DEFINE_PINGROUP(SFC,            GPIO_A, 0x3f << 26,     GPIOF_DEVICE(1))
+DEFINE_PINGROUP(I2S,            GPIO_B, 0x1f <<  0,     GPIOF_DEVICE(1))
+DEFINE_PINGROUP(I2C1,           GPIO_C, 0x03 << 26,     GPIOF_DEVICE(0))
+DEFINE_PINGROUP(I2C2,           GPIO_D, 0x03 <<  0,     GPIOF_DEVICE(1))
 
 /*          Name                Pin             Function */
 /*************************/
@@ -58,9 +58,8 @@ DEFINE_GPIO(USB_DRVVBUS,        GPIO_PB(25),    GPIOF_OUTPUT(0))
 // GPIO 62 --> PORT B, PIN 30
 DEFINE_GPIO(TCS1421_CFG1,       GPIO_PB(30),    GPIOF_OUTPUT(0))
 
-/* BL POWER */
+/* BACKLIGHT POWER */
 // gpio 89 --> port c, pin 25
-// oh, this is probably backlight power, isn't it?
 DEFINE_GPIO(BL_PWR,             GPIO_PC(25),    GPIOF_OUTPUT(0))
 
 /************/
@@ -120,6 +119,7 @@ DEFINE_GPIO(BT_HCI_RTS,         GPIO_PC(13),    GPIOF_DEVICE(0))
 /****************************** */
 /* HW1/2/3-ONLY STUFF           */
 /****************************** */
+DEFINE_GPIO(BLUELIGHT_HW1,      GPIO_PC(4),     GPIOF_INPUT)    // actual: output, active high
 
 /************/
 /* BUTTONS  */

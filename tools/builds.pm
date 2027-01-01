@@ -178,6 +178,10 @@ $releasenotes="/wiki/ReleaseNotes400";
         name => 'iPod 6th gen (Classic)',
         status => 3,
     },
+    'irivere150' => {
+        name => 'iriver E150',
+        status => 2,
+    },
     'iriverh10' => {
         name => 'iriver H10 20GB',
         status => 3,
@@ -323,6 +327,21 @@ $releasenotes="/wiki/ReleaseNotes400";
         name => 'Packard Bell Vibe 500',
         status => 3,
     },
+    'zenvision' => {
+        name => 'Creative Zen Vision',
+        status => 1,
+	sim => 1,
+    },
+    'zenvisionm30gb' => {
+        name => 'Creative Zen Vision:M 30GB',
+        status => 2,
+	sim => 1,
+    },
+    'zenvisionm60gb' => {
+        name => 'Creative Zen Vision:M 60GB',
+        status => 1,
+	sim => 1,
+    },
     'mpiohd200' => {
         name => 'MPIO HD200',
         status => 2,
@@ -407,6 +426,7 @@ $releasenotes="/wiki/ReleaseNotes400";
     'creativezen' => {
         name => 'Creative Zen',
         status => 2,
+        manualok => 1 # Remove once status moves to 3,
     },
     'creativezenv' => {
         name => 'Creative Zen V',
@@ -419,13 +439,13 @@ $releasenotes="/wiki/ReleaseNotes400";
     },
     'agptekrocker' => {
         name => 'Agptek Rocker (Hosted)',
-        status => 3,
+        release => '4.0',
+        status => 0,
     },
     'agptekrockernative' => {
         name => 'Agptek Rocker (native)',
         status => 2,
-#        manual => "agptekrocker",
-#        manualok => 1,
+        manualok => 1, # Remove when promoted to stable
     },
     'xduoox3' => {
         name => 'xDuoo X3',
@@ -447,8 +467,7 @@ $releasenotes="/wiki/ReleaseNotes400";
     },
     'aigoerosq' => {
         name => 'AIGO EROS Q / K (Hosted)',
-        status => 2,  # Do we promote this to stable?
-        # manual => "erosqnative",
+        status => 1,
     },
     'erosqnative' => {
         name => 'AIGO EROS Q / K (Native)',
@@ -471,7 +490,12 @@ $releasenotes="/wiki/ReleaseNotes400";
         status => 3,
     },
     'hibyr1' => {
-        name => 'Hiby R1',
+        name => 'Hiby R1 (Hosted)',
+        status => 1,
+    },
+    'hibyr1native' => {
+        name => 'Hiby R1 (native)',
+        manualok => 1, # Remove when promoted to stable
         status => 2,
     },
     'hibyr3proii' => {
@@ -481,10 +505,6 @@ $releasenotes="/wiki/ReleaseNotes400";
     'hidizsap80max' => {
         name => 'Hidizs AP80 Pro Max',
         status => 2,
-    },
-    'hibyr1native' => {
-        name => 'Hiby R1 (native)',
-        status => 1,
     },
 );
 
@@ -509,6 +529,16 @@ sub usablebuilds {
 
     for my $b (sort byname keys %builds) {
         push @list, $b if ($builds{$b}{status} >= 2);
+    }
+
+    return @list;
+}
+
+sub unusablebuilds {
+    my @list;
+
+    for my $b (sort byname keys %builds) {
+        push @list, $b if ($builds{$b}{status} >= 1);
     }
 
     return @list;
@@ -610,7 +640,7 @@ sub simbuilds {
 	'engines' => {
 	    'espeak' => '-vzh',
 	    'gtts' => '-l zh',
-	    'piper' => 'zh_CN-huayan-medium',
+	    'piper' => 'zh_CN-huayan-medium', # Noncommercial
 	},
         'enabled' => 1,
     },
@@ -622,7 +652,7 @@ sub simbuilds {
 	'engines' => {
 	    'espeak' => '-vcs',
 	    'gtts' => '-l cs',
-	    'piper' => 'cs_CZ-kasandra-medium',
+	    'piper' => 'cs_CZ-kasandra-medium', # Noncommercial
 	},
         'enabled' => 0,
     },
@@ -634,7 +664,7 @@ sub simbuilds {
 	'engines' => {
 	    'espeak' => '-vda',
 	    'gtts' => '-l da',
-            'piper' => 'da_DK-talesyntese-medium',
+            'piper' => 'da_DK-talesyntese-medium', # Noncommercial
 	},
         'enabled' => 0,
     },
@@ -646,7 +676,7 @@ sub simbuilds {
 	'engines' => {
 	    'espeak' => '-vde',
 	    'gtts' => '-l de',
-            'piper' => 'de_DE-thorsten-high',
+            'piper' => 'de_DE-thorsten-high', # Noncommercial
 	},
         'enabled' => 1,
     },
@@ -671,7 +701,7 @@ sub simbuilds {
 	    'festival' => '--language english',
 	    'espeak' => '-ven-us -k 5',
 	    'gtts' => '-l en -t us',
-            'piper' => 'en_US-lessac-high',
+            'piper' => 'en_US-lessac-high', # Noncommercial
 	},
         'enabled' => 1,
     },
@@ -696,7 +726,7 @@ sub simbuilds {
 	'engines' => {
 	    'espeak' => '-ves -k 6',
             'gtts' => '-l es -t mx',
-            'piper' => 'es_MX-claude-high',
+            'piper' => 'es_MX-claude-high', # Noncommercial
 	},
         'enabled' => 1,
     },
@@ -720,7 +750,7 @@ sub simbuilds {
 	'engines' => {
 	    'espeak' => '-vel',
 	    'gtts' => '-l el',
-            'piper' => 'el_GR-joy-medium',
+            'piper' => 'el_GR-joy-medium', # Noncommercial
 	},
         'enabled' => 0,
     },
@@ -744,7 +774,7 @@ sub simbuilds {
 	'engines' => {
 	    'espeak' => '-vja',
 	    'gtts' => '-l ja',
-	    'piper' => 'ja_JP-hi_fi_captain-medium'
+	    'piper' => 'ja_JP-hi_fi_captain-medium' # Noncommercial
 	},
         'enabled' => 1,
     },
@@ -756,7 +786,7 @@ sub simbuilds {
 	'engines' => {
 	    'espeak' => '-vko',
 	    'gtts' => '-l ko',
-            'piper' => 'ko_KR-kss-medium',
+            'piper' => 'ko_KR-kss-medium', # Noncommercial
 	},
         'enabled' => 1,
     },
@@ -768,7 +798,7 @@ sub simbuilds {
 	'engines' => {
 	    'espeak' => '-vlv',
 	    'gtts' => '-l lv',
-            'piper' => 'lv_LV-aivars-medium',
+            'piper' => 'lv_LV-aivars-medium', # Noncommercial
 	},
 	'enabled' => 1,
     },
@@ -852,7 +882,7 @@ sub simbuilds {
 	'engines' => {
 	    'espeak' => '-vpt-br',
 	    'gtts' => '-l pt -t br',
-            'piper' => 'pt_BR-faber-medium',
+            'piper' => 'pt_BR-faber-medium', # Noncommercial
 	},
         'enabled' => 1,
     },
@@ -876,7 +906,7 @@ sub simbuilds {
 	'engines' => {
 	    'espeak' => '-vru',
 	    'gtts' => '-l ru',
-            'piper' => 'ru_RU-irina-medium',
+            'piper' => 'ru_RU-irina-medium', # Noncommercial
 	},
         'enabled' => 1,
     },
@@ -900,7 +930,7 @@ sub simbuilds {
 	'engines' => {
 	    'espeak' => '-vsr',
 	    'gtts' => '-l sr',
-            'piper' => 'sr_RS-serbski_institut-medium',
+            'piper' => 'sr_RS-serbski_institut-medium', # Noncommercial
 	},
         'enabled' => 1,
     },
@@ -924,7 +954,7 @@ sub simbuilds {
 	'engines' => {
 	    'espeak' => '-vtr',
 	    'gtts' => '-l tr',
-            'piper' => 'tr_TR-dfki-medium',
+            'piper' => 'tr_TR-dfki-medium', # Noncommercial
 	},
         'enabled' => 1,
     },
